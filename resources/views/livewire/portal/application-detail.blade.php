@@ -98,6 +98,23 @@
                         </select>
                         @error('program_id') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                     </div>
+                    @if ($application->cycle->admissionTypes->isNotEmpty())
+                        <div>
+                            <label for="admission_type_id" class="block text-sm font-medium">{{ __('admission_types.label') }}</label>
+                            @if ($application->cycle->admissionTypes->count() === 1 && $admissionTypes->isNotEmpty())
+                                <p id="admission_type_id" class="mt-1">{{ $admissionTypes->first()->name }}</p>
+                            @else
+                                <select id="admission_type_id" wire:model="form.admission_type_id" class="mt-1 w-full rounded border border-zinc-300 px-3 py-2">
+                                    <option value="">—</option>
+                                    @foreach ($admissionTypes as $type)
+                                        <option value="{{ $type->id }}">{{ $type->name }}</option>
+                                    @endforeach
+                                </select>
+                            @endif
+                            @error('admission_type_id') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                            @error('form.admission_type_id') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        </div>
+                    @endif
                     <div>
                         <label for="previous_school_name" class="block text-sm font-medium">{{ __('admissions.fields.previous_school_name') }}</label>
                         <input id="previous_school_name" type="text" wire:model="form.previous_school_name" class="mt-1 w-full rounded border border-zinc-300 px-3 py-2">
@@ -155,6 +172,9 @@
         <section class="rounded-lg border border-zinc-200 bg-white p-6">
             <dl class="grid gap-3 text-sm sm:grid-cols-[12rem_1fr]">
                 <dt class="text-zinc-500">{{ __('reference.fields.programs') }}</dt><dd>{{ $application->program->name }}</dd>
+                @if ($application->admissionType)
+                    <dt class="text-zinc-500">{{ __('admission_types.label') }}</dt><dd>{{ $application->admissionType->name }}</dd>
+                @endif
                 <dt class="text-zinc-500">{{ __('admissions.fields.submitted_at') }}</dt><dd>{{ $application->submitted_at?->timezone(app(\App\Domain\Institution\Settings\InstitutionSettings::class)->timezone)->isoFormat('LLL') ?? '-' }}</dd>
                 <dt class="text-zinc-500">{{ __('admissions.fields.previous_school_name') }}</dt><dd>{{ $application->previous_school_name ?? '-' }}</dd>
             </dl>

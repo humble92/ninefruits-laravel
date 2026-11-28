@@ -8,6 +8,7 @@ use App\Models\Organization\Program;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -21,19 +22,33 @@ class UpdateApplication
      */
     public function handle(Application $application, array $data, User $applicant): Application
     {
-        self::ensureEditableBy($application, $applicant);
+        return DB::transaction(function () use ($application, $data, $applicant) {
+            $application = Application::query()->lockForUpdate()->findOrFail($application->id);
+            self::ensureEditableBy($application, $applicant);
 
-        $data = Arr::only($data, Application::APPLICANT_FIELDS);
+            $data = Arr::only($data, Application::APPLICANT_FIELDS);
 
-        if (isset($data['program_id']) && (int) $data['program_id'] !== $application->program_id) {
-            $program = Program::query()->findOrFail((int) $data['program_id']);
-            StartApplication::ensureOffered($application->cycle, $program);
-            $application->org_unit_id = $program->org_unit_id;
-        }
+            if (isset($data['program_id']) && (int) $data['program_id'] !== $application->program_id) {
+                $program = Program::query()->findOrFail((int) $data['program_id']);
+                StartApplication::ensureOffered($application->cycle, $program);
+                $application->org_unit_id = $program->org_unit_id;
+            }
 
-        $application->fill($data)->save();
+            $typeId = $data['admission_type_id'] ?? null;
+            if ($typeId !== null && filter_var($typeId, FILTER_VALIDATE_INT) === false) {
+                throw ValidationException::withMessages(['admission_type_id' => __('admission_types.invalid')]);
+            }
 
-        return $application;
+            $data['admission_type_id'] = ResolveAdmissionType::handle(
+                $application->cycle,
+                array_key_exists('admission_type_id', $data)
+                    ? ($typeId === null ? null : (int) $typeId)
+                    : $application->admission_type_id,
+            );
+            $application->fill($data)->save();
+
+            return $application;
+        });
     }
 
     public static function ensureEditableBy(Application $application, User $applicant): void

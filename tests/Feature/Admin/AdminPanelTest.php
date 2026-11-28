@@ -99,11 +99,13 @@ it('assigns a role from the user page with a reason', function () {
 
     Livewire::actingAs(administrator())
         ->test(RoleAssignmentsRelationManager::class, ['ownerRecord' => $user, 'pageClass' => ViewUser::class])
-        ->callAction(TestAction::make('assign')->table(), [
+        ->mountAction(TestAction::make('assign')->table())
+        ->fillForm([
             'role_id' => $role->id,
             'scope_type' => 'global',
             'reason' => 'Semester coverage',
         ])
+        ->callMountedAction()
         ->assertHasNoFormErrors();
 
     expect($user->roleAssignments()->sole()->reason)->toBe('Semester coverage');

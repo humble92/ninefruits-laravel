@@ -4,8 +4,10 @@ use App\Domain\Admission\Actions\DecideApplication;
 use App\Domain\Admission\Actions\MatriculateApplicant;
 use App\Domain\Admission\Actions\ReleaseDecisions;
 use App\Domain\Admission\Actions\RespondToOffer;
+use App\Domain\Admission\Actions\SetApplicationAdmissionType;
 use App\Domain\Admission\Actions\StartApplication;
 use App\Domain\Admission\Actions\SubmitApplication;
+use App\Domain\Admission\Actions\UpdateApplication;
 use App\Domain\Admission\Actions\WithdrawApplication;
 use App\Domain\Admission\Enums\ApplicationStatus;
 use App\Domain\Admission\Notifications\ApplicationDecisionNotification;
@@ -18,6 +20,7 @@ use App\Models\Admission\Application;
 use App\Models\Institution\LookupValue;
 use App\Models\Organization\Program;
 use App\Models\Person\Person;
+use App\Models\Security\Activity;
 use App\Models\Term\Term;
 use App\Models\User;
 use Database\Seeders\Essential\EssentialSeeder;
@@ -187,4 +190,42 @@ it('moves applications when merging a duplicate applicant into an earlier person
     Application::factory()->forCycle($this->cycle, $this->otherProgram)->submitted()->create(['person_id' => $other->id]);
 
     expect(errorsOf(fn () => app(MergePeople::class)->handle($other, $graduate, 'Same person', $registrar)))->toBe(['target_id']);
+});
+
+it('assigns single admission types and requires valid choices for cycles with multiple types', function () {
+    $catalog = LookupValue::query()->ofType(Application::ADMISSION_TYPE_LOOKUP)->get()->keyBy('code');
+    $single = AdmissionCycle::factory()->withPrograms([$this->program])->create();
+    $single->admissionTypes()->attach($catalog['freshman']->id);
+    $start = app(StartApplication::class);
+    $singleDraft = $start->handle($this->applicant, $single, $this->program);
+    expect($singleDraft->admission_type_id)->toBe($catalog['freshman']->id);
+    $single->admissionTypes()->sync([$catalog['transfer']->id]);
+    expect(app(UpdateApplication::class)->handle($singleDraft, [], $this->applicant)->admission_type_id)
+        ->toBe($catalog['transfer']->id);
+
+    $multiple = AdmissionCycle::factory()->withPrograms([$this->program])->create();
+    $multiple->admissionTypes()->attach([$catalog['freshman']->id, $catalog['transfer']->id]);
+    $draft = $start->handle($this->applicant, $multiple, $this->program);
+    $update = app(UpdateApplication::class);
+    $draft = $update->handle($draft, ['previous_school_name' => 'Hanbit', 'personal_statement' => 'I want to study.'], $this->applicant);
+    $submit = app(SubmitApplication::class);
+    expect(errorsOf(fn () => $submit->handle($draft, $this->applicant)))->toBe(['admission_type_id'])
+        ->and(errorsOf(fn () => $update->handle($draft, ['admission_type_id' => $catalog['readmission']->id], $this->applicant)))
+        ->toBe(['admission_type_id']);
+
+    $draft = $update->handle($draft, ['admission_type_id' => $catalog['freshman']->id], $this->applicant);
+    $submitted = $submit->handle($draft, $this->applicant);
+    $set = app(SetApplicationAdmissionType::class);
+    expect(fn () => $set->handle($submitted, $catalog['transfer']->id, 'Verified records', $this->applicant))
+        ->toThrow(AuthorizationException::class);
+    expect(errorsOf(fn () => $set->handle($submitted, $catalog['transfer']->id, ' ', $this->reviewer)))->toBe(['reason']);
+
+    $set->handle($submitted, $catalog['transfer']->id, 'Verified transfer records', $this->reviewer);
+    expect(Activity::query()->where('event', 'application.admission_type_changed')->sole()->reason)->toBe('Verified transfer records');
+    $submitted->refresh()->forceFill(['status' => ApplicationStatus::Confirmed])->save();
+    $multiple->admissionTypes()->sync([$catalog['freshman']->id]);
+    $record = app(MatriculateApplicant::class)->handle($submitted, Term::factory()->published()->create(), $this->reviewer);
+    expect($record->admission_type_id)->toBe($catalog['transfer']->id)
+        ->and(fn () => $set->handle($submitted, $catalog['freshman']->id, 'Too late', $this->reviewer))
+        ->toThrow(AuthorizationException::class);
 });

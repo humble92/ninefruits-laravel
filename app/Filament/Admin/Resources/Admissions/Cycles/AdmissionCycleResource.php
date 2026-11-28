@@ -33,6 +33,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use UnitEnum;
@@ -71,6 +72,12 @@ class AdmissionCycleResource extends Resource
                 TextInput::make('code')->label(__('reference.fields.code'))->required()->maxLength(64)->alphaDash()->unique(ignoreRecord: true)
                     ->helperText(__('admissions.help.cycle_code')),
                 Toggle::make('is_published')->label(__('admissions.fields.is_published'))->helperText(__('admissions.help.is_published')),
+                Select::make('admissionTypes')->multiple()->preload()->searchable()->columnSpanFull()
+                    ->label(__('admission_types.allowed'))->helperText(__('admission_types.help'))
+                    ->relationship('admissionTypes', 'code', modifyQueryUsing: fn (Builder $query) => $query
+                        ->whereHas('type', fn (Builder $type) => $type->where('code', Application::ADMISSION_TYPE_LOOKUP))
+                        ->where('is_active', true)->orderBy('sort_order'))
+                    ->getOptionLabelFromRecordUsing(fn (LookupValue $record): string => "{$record->code} — {$record->name}"),
                 TranslatableFields::make('name', __('reference.fields.name'))->columnSpanFull(),
                 Fieldset::make(__('admissions.fields.description'))->columnSpanFull()->schema(array_map(
                     fn (string $locale) => Textarea::make("description.{$locale}")->label($locales->label($locale))->rows(3)->maxLength(2000),

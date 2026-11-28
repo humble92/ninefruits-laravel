@@ -30,9 +30,12 @@ class SubmitApplication
             throw ValidationException::withMessages(['status' => __('admissions.errors.cycle_closed')]);
         }
 
-        $this->ensureComplete($application);
+        $application = DB::transaction(function () use ($application, $applicant, $cycle) {
+            $application = Application::query()->lockForUpdate()->findOrFail($application->id);
+            UpdateApplication::ensureEditableBy($application, $applicant);
+            $this->ensureComplete($application);
+            $typeId = ResolveAdmissionType::handle($cycle, $application->admission_type_id, required: true);
 
-        DB::transaction(function () use ($application, $cycle) {
             $number = (int) DB::scalar(<<<'SQL'
                 INSERT INTO application_number_sequences (admission_cycle_id, last_value) VALUES (?, 1)
                 ON CONFLICT (admission_cycle_id) DO UPDATE SET last_value = application_number_sequences.last_value + 1
@@ -41,9 +44,12 @@ class SubmitApplication
 
             $application->forceFill([
                 'status' => ApplicationStatus::Submitted,
+                'admission_type_id' => $typeId,
                 'application_number' => sprintf('%s-%05d', $cycle->code, $number),
                 'submitted_at' => CarbonImmutable::now(),
             ])->save();
+
+            return $application;
         });
 
         $this->audit->record('application.submitted', $application, null, ['application_number' => $application->application_number], $applicant);

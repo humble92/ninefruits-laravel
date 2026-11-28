@@ -6,6 +6,7 @@ use App\Domain\Admission\Actions\DecideApplication;
 use App\Domain\Admission\Actions\MatriculateApplicant;
 use App\Domain\Admission\Actions\ReleaseDecisions;
 use App\Domain\Admission\Actions\RespondToOffer;
+use App\Domain\Admission\Actions\SetApplicationAdmissionType;
 use App\Domain\Admission\Enums\ApplicationStatus;
 use App\Filament\Admin\Resources\Admissions\Applications\ApplicationResource;
 use App\Filament\Admin\Resources\StudentRecords\StudentRecordResource;
@@ -14,6 +15,7 @@ use App\Models\Term\Term;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
@@ -31,6 +33,23 @@ class ViewApplication extends ViewRecord
             || ($record->status->isDecided() && ! $record->isDecisionVisibleToApplicant());
 
         return [
+            Action::make('setAdmissionType')->label(__('admission_types.set'))
+                ->authorize($reviewable)->visible(SetApplicationAdmissionType::canChange(...))
+                ->fillForm(fn (Application $record): array => ['admission_type_id' => $record->admission_type_id])
+                ->schema([
+                    Select::make('admission_type_id')->label(__('admission_types.label'))->required()
+                        ->options(function (Application $record) {
+                            $cycle = $record->cycle;
+                            $choices = $cycle->admissionTypes()->exists() ? $cycle->admissionTypes() : $cycle->admissionTypeCatalog();
+
+                            return $choices->where('lookup_values.is_active', true)->orderBy('sort_order')->get()->pluck('name', 'id');
+                        }),
+                    Textarea::make('reason')->label(__('common.reason'))->required()->maxLength(2000),
+                ])
+                ->action(function (Application $record, array $data, SetApplicationAdmissionType $set) {
+                    $set->handle($record, (int) $data['admission_type_id'], $data['reason'], ApplicationResource::actor());
+                    $this->redirect(ApplicationResource::getUrl('view', ['record' => $record]));
+                }),
             Action::make('startReview')->label(__('admissions.actions.start_review'))->icon(Heroicon::OutlinedEye)
                 ->authorize($reviewable)
                 ->visible(fn (Application $record) => $record->status === ApplicationStatus::Submitted)

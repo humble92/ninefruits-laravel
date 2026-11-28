@@ -38,6 +38,7 @@ class StartApplication
                 'person_id' => $applicant->person_id,
                 'program_id' => $program->id,
                 'org_unit_id' => $program->org_unit_id,
+                'admission_type_id' => ResolveAdmissionType::handle($cycle, null),
             ]));
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['admission_cycle_id' => __('admissions.errors.already_applied')]);

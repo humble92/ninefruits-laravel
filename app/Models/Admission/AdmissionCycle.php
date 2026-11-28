@@ -4,12 +4,14 @@ namespace App\Models\Admission;
 
 use App\Models\Concerns\HasTranslatableAttributes;
 use App\Models\Contracts\Translatable;
+use App\Models\Institution\LookupValue;
 use Carbon\CarbonImmutable;
 use Database\Factories\Admission\AdmissionCycleFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -26,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $is_published
  * @property bool $should_release_decisions_immediately
  * @property int|null $offer_response_days
+ * @property-read Collection<int, LookupValue> $admissionTypes
  * @property-read Collection<int, AdmissionCycleProgram> $programs
  * @property-read Collection<int, AdmissionCycleDocumentType> $documentTypes
  */
@@ -53,6 +56,19 @@ class AdmissionCycle extends Model implements Translatable
             'should_release_decisions_immediately' => 'boolean',
             'offer_response_days' => 'integer',
         ];
+    }
+
+    /** @return Builder<LookupValue> */
+    public function admissionTypeCatalog(): Builder
+    {
+        return LookupValue::query()->ofType(Application::ADMISSION_TYPE_LOOKUP);
+    }
+
+    /** @return BelongsToMany<LookupValue, $this> */
+    public function admissionTypes(): BelongsToMany
+    {
+        return $this->belongsToMany(LookupValue::class, 'admission_cycle_admission_types', 'admission_cycle_id', 'admission_type_id')
+            ->ofType(Application::ADMISSION_TYPE_LOOKUP);
     }
 
     /**

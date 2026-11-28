@@ -64,12 +64,15 @@ it('creates a cycle with programs and documents', function () {
     $program = Program::query()->effectiveOn()->first();
     $document = LookupValue::query()->ofType(Application::DOCUMENT_TYPE_LOOKUP)->first();
 
+    $type = LookupValue::query()->ofType(Application::ADMISSION_TYPE_LOOKUP)->where('code', 'freshman')->sole();
+
     Livewire::actingAs($this->manager)->test(CreateAdmissionCycle::class)
         ->fillForm([
             'code' => '2028-SPRING',
             'name' => ['en' => '2028 spring admission', 'ko' => '2028학년도 1학기 모집'],
             'opens_at' => now()->toDateTimeString(),
             'is_published' => true,
+            'admissionTypes' => [$type->id],
             'programs' => [['program_id' => $program->id, 'capacity' => 40]],
             'documentTypes' => [['document_type_id' => $document->id, 'is_required' => true]],
         ])
@@ -79,7 +82,8 @@ it('creates a cycle with programs and documents', function () {
     $cycle = AdmissionCycle::query()->where('code', '2028-SPRING')->sole();
     expect($cycle->isRolling())->toBeTrue()
         ->and($cycle->programs()->value('capacity'))->toBe(40)
-        ->and($cycle->documentTypes()->count())->toBe(1);
+        ->and($cycle->documentTypes()->count())->toBe(1)
+        ->and($cycle->admissionTypes()->sole()->id)->toBe($type->id);
 });
 
 it('lists submitted applications but never drafts, and releases decisions in bulk', function () {

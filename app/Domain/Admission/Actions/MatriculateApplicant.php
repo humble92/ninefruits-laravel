@@ -42,13 +42,19 @@ class MatriculateApplicant
         self::ensureReady($application);
 
         return $this->context->asSystem('matriculation', fn () => DB::transaction(function () use ($application, $admissionTerm, $matriculatedBy) {
+            $application = Application::query()->lockForUpdate()->findOrFail($application->id);
+            if (! $application->isInScopeOf($matriculatedBy, Permission::ApplicationsMatriculate)) {
+                throw new AuthorizationException;
+            }
+            self::ensureReady($application);
+            $typeId = $application->admission_type_id ?? ResolveAdmissionType::handle($application->cycle, null, required: true);
             $record = $this->registerStudent->handle($application->person, $application->program, [
                 'admission_date' => $admissionTerm->start_date,
                 'admission_term_id' => $admissionTerm->id,
-                'admission_type_id' => $application->admission_type_id,
+                'admission_type_id' => $typeId,
             ], $matriculatedBy);
 
-            $application->forceFill(['student_record_id' => $record->id, 'matriculated_at' => CarbonImmutable::now()])->save();
+            $application->forceFill(['admission_type_id' => $typeId, 'student_record_id' => $record->id, 'matriculated_at' => CarbonImmutable::now()])->save();
 
             $this->audit->record('application.matriculated', $application, null, [
                 'student_record_id' => $record->id,

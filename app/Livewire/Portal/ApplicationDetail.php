@@ -69,6 +69,7 @@ class ApplicationDetail extends Component
 
         $this->validate([
             'form.program_id' => ['required', 'integer'],
+            'form.admission_type_id' => ['nullable', 'integer'],
             'form.previous_school_name' => ['nullable', 'string', 'max:255'],
             'form.previous_school_country_id' => ['nullable', 'integer'],
             'form.previous_graduation_date' => ['nullable', 'date'],
@@ -115,7 +116,7 @@ class ApplicationDetail extends Component
 
     public function render(): View
     {
-        $application = $this->application()->load(['cycle.programs.program', 'cycle.documentTypes.documentType', 'program', 'studentRecord', 'person']);
+        $application = $this->application()->load(['cycle.programs.program', 'cycle.documentTypes.documentType', 'cycle.admissionTypes', 'admissionType', 'program', 'studentRecord', 'person']);
         $documents = $application->getMedia(Application::DOCUMENTS_COLLECTION)
             ->groupBy(fn (Media $media) => (int) $media->getCustomProperty('document_type_id'));
 
@@ -125,6 +126,7 @@ class ApplicationDetail extends Component
             'editable' => $application->status === ApplicationStatus::Draft,
             'identityEditable' => UpdateApplicantPersonalDetails::canEditIdentity($application->person),
             'documents' => $documents,
+            'admissionTypes' => $application->cycle->admissionTypes->where('is_active', true)->sortBy('sort_order'),
             'countries' => Country::query()->where('is_active', true)->get()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE),
             'genders' => Gender::cases(),
         ])->title($application->cycle->name);
