@@ -3,6 +3,7 @@
 namespace App\Models\Registration;
 
 use App\Domain\Registration\Enums\WaitlistStatus;
+use App\Domain\Registration\Services\WaitlistStatistics;
 use App\Models\Offering\Section;
 use App\Models\Person\StudentRecord;
 use Carbon\CarbonImmutable;
@@ -57,7 +58,6 @@ class WaitlistEntry extends Model
      */
     public function position(): int
     {
-        return self::query()->where('section_id', $this->section_id)->where('status', WaitlistStatus::Waiting)
-            ->where('requested_at', '<=', $this->requested_at)->count();
+        return app(WaitlistStatistics::class)->position($this);
     }
 }

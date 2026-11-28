@@ -14,6 +14,7 @@ use App\Domain\Registration\Enums\AttemptOutcome;
 use App\Domain\Registration\Enums\EnrollmentStatus;
 use App\Domain\Registration\Enums\WaitlistStatus;
 use App\Domain\Registration\Services\SeatAllocator;
+use App\Domain\Registration\Services\WaitlistStatistics;
 use App\Domain\Term\Enums\TermWindowType;
 use App\Domain\Term\Services\TermResolver;
 use App\Models\Offering\Section;
@@ -120,7 +121,7 @@ class Registration extends Component
         app(LeaveWaitlist::class)->handle(WaitlistEntry::query()->where('student_record_id', $this->record()->id)->findOrFail($entryId), $this->user());
     }
 
-    public function render(TermResolver $terms, SeatAllocator $seats, Timetable $timetable): View
+    public function render(TermResolver $terms, SeatAllocator $seats, Timetable $timetable, WaitlistStatistics $waitlists): View
     {
         $record = $this->record();
         $term = $this->termId === null ? null : Term::query()->find($this->termId);
@@ -129,6 +130,8 @@ class Registration extends Component
         $active = $enrollments->where('status', EnrollmentStatus::Enrolled);
         $policy = $term === null ? null : CreditLimitPolicy::applicableTo($record, $term->term_type_id);
         $registrationTerms = $terms->termsOpenFor(TermWindowType::Registration, $record);
+
+        $results = $this->searchResults($term);
 
         return view('livewire.portal.registration', [
             'record' => $record,
@@ -143,7 +146,8 @@ class Registration extends Component
             'limit' => $policy?->max_credits,
             'waitlist' => $this->waitlist($record, $term),
             'cart' => $term === null ? collect() : CartItem::query()->where('student_record_id', $record->id)->where('term_id', $term->id)->with(['section.course', 'section.version'])->get(),
-            'results' => $this->searchResults($term),
+            'results' => $results,
+            'waitingCounts' => $waitlists->counts($results->where('waitlist_capacity', '>', 0)->pluck('id')->values()->all()),
             'seats' => fn (Section $section) => $seats->availability($section, $now),
             'canDrop' => fn (Enrollment $enrollment) => $registrationTerms->contains('id', $enrollment->term_id)
                 || $terms->isOpenInSession(TermWindowType::AddDrop, $enrollment->section->session, $record),
@@ -200,7 +204,6 @@ class Registration extends Component
                 ->whereHas('course', fn (Builder $course) => $course->where('code', 'ilike', $search.'%'))
                 ->orWhereHas('version', fn (Builder $version) => $version->whereRaw('util.i18n_search_text(title) ILIKE ?', ['%'.$search.'%'])))
             ->with(['course', 'version', 'session', 'instructors.person', 'meetings.room.building'])
-            ->withCount(['waitlistEntries as waiting_count' => fn (Builder $entry) => $entry->where('status', WaitlistStatus::Waiting)])
             ->limit(30)->get()->sortBy(fn (Section $section) => $section->label())->values();
     }
 

@@ -71,7 +71,7 @@
                         <button type="button" wire:click="addToCart({{ $section->id }})" wire:loading.attr="disabled" class="rounded border border-zinc-300 px-3 py-1.5">{{ __('registration.portal.add_to_cart') }}</button>
                     @endif
                     <button type="button" wire:click="enroll({{ $section->id }})" wire:loading.attr="disabled" class="rounded bg-zinc-900 px-3 py-1.5 font-medium text-white">{{ __('registration.portal.register') }}</button>
-                    @if ($section->waitlist_capacity > $section->waiting_count && $free['general'] === 0)
+                    @if ($section->waitlist_capacity > ($waitingCounts[$section->id] ?? 0) && $free['general'] === 0)
                         <button type="button" wire:click="enroll({{ $section->id }}, true)" wire:loading.attr="disabled" class="rounded border border-zinc-300 px-3 py-1.5">{{ __('registration.portal.join_waitlist') }}</button>
                     @endif
                 </span>

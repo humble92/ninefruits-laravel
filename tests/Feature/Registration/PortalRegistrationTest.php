@@ -17,6 +17,7 @@ use App\Models\Registration\WaitlistEntry;
 use App\Models\Term\Term;
 use App\Models\Term\TermWindow;
 use App\Models\User;
+use App\Support\Database\DatabaseSessionContext;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
@@ -89,4 +90,50 @@ it('does not act on another student\'s registration', function () {
         ->handle($other, $this->section, User::factory()->create(['person_id' => $other->person_id]))->enrollment;
 
     Livewire::actingAs($this->student)->test(Registration::class)->call('drop', $enrollment->id)->assertNotFound();
+});
+
+it('shows the shared queue order without exposing other entries or overfilling the waitlist', function () {
+    $this->freezeSecond();
+    $this->section->update(['waitlist_capacity' => 2]);
+    $occupant = StudentRecord::factory()->create();
+    app(EnrollStudent::class)->handle($occupant, $this->section, User::factory()->create(['person_id' => $occupant->person_id]));
+    $second = User::factory()->create(['person_id' => StudentRecord::factory()->create()->person_id]);
+    $third = User::factory()->create(['person_id' => StudentRecord::factory()->create()->person_id]);
+    $sectionId = $this->section->id;
+
+    Livewire::actingAs($this->student)->test(Registration::class)
+        ->call('enroll', $sectionId, true)
+        ->assertSee(__('registration.portal.waiting', ['position' => 1]));
+    Livewire::actingAs($second)->test(Registration::class)
+        ->call('enroll', $sectionId, true)
+        ->assertSee(__('registration.capacity.waitlisted', ['position' => 2]))
+        ->assertSee(__('registration.portal.waiting', ['position' => 2]))
+        ->assertDontSee(__('registration.portal.waiting', ['position' => 1]));
+    Livewire::actingAs($this->student)->test(Registration::class)
+        ->assertSee(__('registration.portal.waiting', ['position' => 1]))
+        ->assertDontSee(__('registration.portal.waiting', ['position' => 2]));
+    Livewire::actingAs($third)->test(Registration::class)
+        ->set('search', $this->section->course->code)
+        ->assertDontSee(__('registration.portal.join_waitlist'))
+        ->call('enroll', $sectionId, true)
+        ->assertSee(__('registration.capacity.full'));
+
+    $entries = WaitlistEntry::query()->where('section_id', $sectionId)->orderBy('id')->get();
+    expect($entries)->toHaveCount(2)
+        ->and($entries[0]->requested_at->equalTo($entries[1]->requested_at))->toBeTrue();
+
+    $context = app(DatabaseSessionContext::class);
+    $context->forUser($second->id);
+    try {
+        $own = WaitlistEntry::query()->where('section_id', $sectionId)->sole();
+        expect($own->id)->toBe($entries[1]->id)
+            ->and($own->position())->toBe(2)
+            ->and(WaitlistEntry::query()->where('section_id', $sectionId)->pluck('id')->all())->toBe([$own->id]);
+    } finally {
+        $context->reset();
+    }
+
+    Livewire::actingAs($this->student)->test(Registration::class)->call('leaveWaitlist', $entries[0]->id);
+    Livewire::actingAs($second)->test(Registration::class)
+        ->assertSee(__('registration.portal.waiting', ['position' => 1]));
 });

@@ -17,6 +17,7 @@ use App\Domain\Registration\Events\EnrollmentConfirmed;
 use App\Domain\Registration\Services\AttemptLog;
 use App\Domain\Registration\Services\RegistrationRuleEngine;
 use App\Domain\Registration\Services\SeatAllocator;
+use App\Domain\Registration\Services\WaitlistStatistics;
 use App\Domain\Security\Services\AuditLogger;
 use App\Models\Offering\Section;
 use App\Models\Offering\SectionSeatGroup;
@@ -47,6 +48,7 @@ class EnrollStudent
         private readonly SeatAllocator $seats,
         private readonly AttemptLog $attempts,
         private readonly AuditLogger $audit,
+        private readonly WaitlistStatistics $waitlists,
     ) {}
 
     public function handle(StudentRecord $record, Section $section, ?User $actor, ?EnrollOptions $options = null, AttemptAction $action = AttemptAction::Enroll): RegistrationOutcome
@@ -120,7 +122,7 @@ class EnrollStudent
 
     private function full(StudentRecord $record, Section $section, ?User $actor, EnrollOptions $options, RuleEvaluation $evaluation, CarbonImmutable $at): RegistrationOutcome
     {
-        $waiting = WaitlistEntry::query()->where('section_id', $section->id)->where('status', WaitlistStatus::Waiting)->count();
+        $waiting = $section->waitlist_capacity > 0 ? ($this->waitlists->counts([$section->id])[$section->id] ?? 0) : 0;
 
         if (! $options->waitlistIfFull || $section->waitlist_capacity <= $waiting) {
             $message = $section->waitlist_capacity > $waiting ? __('registration.capacity.full_waitlist_open') : __('registration.capacity.full');
