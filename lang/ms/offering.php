@@ -123,6 +123,10 @@ return [
         'none' => 'Tiada seksyen ditemui.',
     ],
     'syllabus' => [
+        'attachment' => 'Lampiran sukatan pelajaran',
+        'remove_attachment' => 'Buang lampiran',
+        'attachment_help' => 'PDF atau Word (.docx), sehingga 10 MB. Fail baharu menggantikan lampiran semasa.',
+        'attachment_invalid' => 'Pilih fail PDF atau Word (.docx) yang sah sehingga 10 MB, atau buang fail semasa secara berasingan.',
         'title' => 'Rangka kursus',
         'edit' => 'Sunting rangka kursus',
         'none' => 'Belum ada rangka kursus.',

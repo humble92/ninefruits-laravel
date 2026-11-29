@@ -123,6 +123,10 @@ return [
         'none' => 'Şube bulunamadı.',
     ],
     'syllabus' => [
+        'attachment' => 'Ders izlencesi eki',
+        'remove_attachment' => 'Eki kaldır',
+        'attachment_help' => 'PDF veya Word (.docx), en fazla 10 MB. Yeni dosya mevcut ekin yerini alır.',
+        'attachment_invalid' => 'En fazla 10 MB boyutunda geçerli bir PDF veya Word (.docx) dosyası seçin ya da mevcut dosyayı ayrı olarak kaldırın.',
         'title' => 'Ders izlencesi',
         'edit' => 'İzlenceyi düzenle',
         'none' => 'Henüz izlence yok.',

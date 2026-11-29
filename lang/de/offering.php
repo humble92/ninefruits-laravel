@@ -123,6 +123,10 @@ return [
         'none' => 'Keine Kurse gefunden.',
     ],
     'syllabus' => [
+        'attachment' => 'Anhang zum Lehrplan',
+        'remove_attachment' => 'Anhang entfernen',
+        'attachment_help' => 'PDF oder Word (.docx), bis zu 10 MB. Eine neue Datei ersetzt den aktuellen Anhang.',
+        'attachment_invalid' => 'Wählen Sie eine gültige PDF- oder Word-Datei (.docx) bis 10 MB oder entfernen Sie die aktuelle Datei separat.',
         'title' => 'Kursplan',
         'edit' => 'Kursplan bearbeiten',
         'none' => 'Noch kein Kursplan.',

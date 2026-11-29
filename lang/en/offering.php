@@ -123,6 +123,10 @@ return [
         'none' => 'No sections found.',
     ],
     'syllabus' => [
+        'attachment' => 'Syllabus attachment',
+        'remove_attachment' => 'Remove attachment',
+        'attachment_help' => 'PDF or Word (.docx), up to 10 MB. Selecting a new file replaces the current attachment.',
+        'attachment_invalid' => 'Choose a valid PDF or Word (.docx) file up to 10 MB, or remove the current file separately.',
         'title' => 'Syllabus',
         'edit' => 'Edit syllabus',
         'none' => 'No syllabus yet.',

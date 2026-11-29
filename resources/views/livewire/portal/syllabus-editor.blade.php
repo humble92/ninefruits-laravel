@@ -46,6 +46,19 @@
             @endforeach
         </section>
 
-        <button type="submit" class="rounded bg-zinc-900 px-4 py-2 text-sm font-medium text-white">{{ __('common.save') }}</button>
+        <section class="space-y-3 rounded-lg border border-zinc-200 bg-white p-6">
+            <label for="syllabus-attachment" class="block font-medium">{{ __('offering.syllabus.attachment') }}</label>
+            @if ($savedAttachment)
+                <a href="{{ route('portal.syllabus.download', $section) }}" class="block text-sm underline">{{ $savedAttachment->file_name }}</a>
+                <label class="flex items-center gap-2 text-sm">
+                    <input type="checkbox" wire:model="removeAttachment"> {{ __('offering.syllabus.remove_attachment') }}
+                </label>
+            @endif
+            <p id="attachment-help" class="text-sm text-zinc-600">{{ __('offering.syllabus.attachment_help') }}</p>
+            <input id="syllabus-attachment" type="file" wire:model="attachment" accept=".pdf,.docx" aria-describedby="attachment-help" class="block max-w-full text-sm">
+            @error('attachment') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+        </section>
+
+        <button type="submit" wire:loading.attr="disabled" wire:target="attachment, save" class="rounded bg-zinc-900 px-4 py-2 text-sm font-medium text-white">{{ __('common.save') }}</button>
     </form>
 </div>

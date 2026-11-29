@@ -38,10 +38,13 @@ class SectionDetail extends Component
         $section = $this->section->load(['course', 'version.category', 'version.requisites.requiredCourse', 'session', 'term', 'instructors.person', 'meetings.room.building', 'syllabus']);
         $canEdit = Gate::allows('editSyllabus', $section);
 
+        $syllabus = $section->syllabus !== null && ($section->syllabus->published_at !== null || $canEdit) ? $section->syllabus : null;
+
         return view('livewire.portal.section-detail', [
             'section' => $section,
             'canEdit' => $canEdit,
-            'syllabus' => $section->syllabus !== null && ($section->syllabus->published_at !== null || $canEdit) ? $section->syllabus : null,
+            'syllabus' => $syllabus,
+            'attachment' => $syllabus?->attachment(),
             'lmsLinks' => LmsCourseLink::query()->where('section_id', $section->id)->where('status', LinkStatus::Linked)->whereNotNull('external_url')->with('platform')->get(),
         ])->title($section->label());
     }

@@ -123,6 +123,10 @@ return [
         'none' => '開講科目が見つかりません。',
     ],
     'syllabus' => [
+        'attachment' => 'シラバスの添付ファイル',
+        'remove_attachment' => '添付ファイルを削除',
+        'attachment_help' => 'PDF または Word（.docx）、最大 10 MB。新しいファイルで現在の添付ファイルを置き換えます。',
+        'attachment_invalid' => '10 MB 以下の有効な PDF または Word（.docx）を選択するか、現在のファイルのみを削除してください。',
         'title' => 'シラバス',
         'edit' => 'シラバスを編集',
         'none' => 'まだシラバスはありません。',

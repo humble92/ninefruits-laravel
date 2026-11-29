@@ -123,6 +123,10 @@ return [
         'none' => 'Fan guruhlari topilmadi.',
     ],
     'syllabus' => [
+        'attachment' => 'Fan dasturi ilovasi',
+        'remove_attachment' => 'Ilovani olib tashlash',
+        'attachment_help' => 'PDF yoki Word (.docx), ko‘pi bilan 10 MB. Yangi fayl joriy ilovani almashtiradi.',
+        'attachment_invalid' => 'Ko‘pi bilan 10 MB hajmdagi yaroqli PDF yoki Word (.docx) faylini tanlang yoki joriy faylni alohida olib tashlang.',
         'title' => 'Sillabus',
         'edit' => 'Sillabusni tahrirlash',
         'none' => 'Hali sillabus yoʻq.',

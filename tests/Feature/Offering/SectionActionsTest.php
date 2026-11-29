@@ -8,8 +8,10 @@ use App\Domain\Offering\Actions\UpdateSection;
 use App\Domain\Offering\Actions\UpdateSyllabus;
 use App\Domain\Offering\Enums\InstructorRole;
 use App\Domain\Offering\Enums\SectionStatus;
+use App\Domain\Security\Enums\MfaEnforcement;
 use App\Domain\Security\Enums\Permission;
 use App\Domain\Security\Enums\ScopeType;
+use App\Livewire\Portal\SyllabusEditor;
 use App\Models\Curriculum\Course;
 use App\Models\Curriculum\CourseVersion;
 use App\Models\Facility\Room;
@@ -21,7 +23,10 @@ use App\Models\Term\Term;
 use App\Models\Term\TermSession;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 
 beforeEach(function () {
     $this->fall = Term::factory()->published()->between('2026-09-01', '2026-12-20')->create(['code' => '2026-FA']);
@@ -114,4 +119,63 @@ it('copies and checks terms from the command line', function () {
 
     $this->artisan('section:copy', ['from-term' => '2026-FA', 'to-term' => '2027-SP', '--actor' => 'planner@example.test'])->assertSuccessful();
     expect(Section::query()->where('term_id', $this->spring->id)->count())->toBe(1);
+});
+
+it('allows instructors to attach, publish, replace and remove a private syllabus file', function () {
+    setSecuritySettings(['mfa_enforcement' => MfaEnforcement::Disabled]);
+    $disk = (string) config('media-library.disk_name');
+    Storage::fake($disk);
+    $section = fallSection($this);
+    $section->forceFill(['status' => SectionStatus::Published])->save();
+    $teacher = User::factory()->create(['person_id' => $this->instructor->person_id]);
+    $viewer = User::factory()->create();
+    $url = route('portal.syllabus.download', $section);
+    $detail = route('portal.sections.show', $section);
+    $pdf = "%PDF-1.4\n%%EOF\n";
+
+    $this->get($url)->assertRedirect(route('login'));
+    $this->actingAs($viewer)->get(route('portal.syllabus.edit', $section))->assertForbidden();
+
+    Livewire::actingAs($teacher)->test(SyllabusEditor::class, ['section' => $section->fresh()])
+        ->set('content', ['overview' => 'Trees and graphs', 'assessment' => [], 'weekly_plan' => []])
+        ->set('attachment', UploadedFile::fake()->createWithContent('first.pdf', $pdf))
+        ->call('save')->assertHasNoErrors()->assertSee('first.pdf');
+    $syllabus = $section->syllabus()->sole();
+    expect($syllabus->content['overview'])->toBe('Trees and graphs');
+    $first = $syllabus->attachment();
+    $this->actingAs($teacher)->get($url)->assertOk()->assertDownload('first.pdf');
+    $this->actingAs($viewer)->get($detail)->assertOk()->assertDontSee('first.pdf');
+    $this->get($url)->assertNotFound();
+
+    Livewire::actingAs($teacher)->test(SyllabusEditor::class, ['section' => $section->fresh()])
+        ->set('published', true)->call('save')->assertHasNoErrors();
+    $this->actingAs($viewer)->get($detail)->assertSee('first.pdf')->assertSee('Trees and graphs');
+    $this->get($url)->assertDownload('first.pdf')->assertHeader('X-Content-Type-Options', 'nosniff');
+
+    Livewire::actingAs($teacher)->test(SyllabusEditor::class, ['section' => $section->fresh()])
+        ->set('attachment', UploadedFile::fake()->createWithContent('invalid.pdf', 'plain text'))
+        ->call('save')->assertHasErrors(['attachment']);
+    expect($section->syllabus()->sole()->attachment()->id)->toBe($first->id);
+
+    $word = UploadedFile::fake()->create('second.docx');
+    $archive = new ZipArchive;
+    expect($archive->open($word->getPathname(), ZipArchive::OVERWRITE))->toBeTrue();
+    $archive->addFromString('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>');
+    $archive->addFromString('_rels/.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>');
+    $archive->addFromString('word/document.xml', '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>');
+    $archive->close();
+    // createWithContent reports the actual written size to Livewire's upload flow.
+    $word = UploadedFile::fake()->createWithContent('second.docx', file_get_contents($word->getPathname()));
+    Livewire::actingAs($teacher)->test(SyllabusEditor::class, ['section' => $section->fresh()])
+        ->set('attachment', $word)->call('save')->assertHasNoErrors()->assertSee('second.docx');
+    $this->actingAs($viewer)->get($url)->assertDownload('second.docx');
+    Storage::disk($disk)->assertMissing($first->getPathRelativeToRoot());
+
+    $section->forceFill(['status' => SectionStatus::Draft])->save();
+    $this->actingAs($viewer)->get($url)->assertNotFound();
+    $section->forceFill(['status' => SectionStatus::Published])->save();
+    Livewire::actingAs($teacher)->test(SyllabusEditor::class, ['section' => $section->fresh()])
+        ->set('removeAttachment', true)->call('save')->assertHasNoErrors();
+    $this->actingAs($viewer)->get($url)->assertNotFound();
+    $this->get($detail)->assertSee('Trees and graphs');
 });

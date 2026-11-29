@@ -6,11 +6,13 @@ use App\Domain\Offering\Actions\UpdateSyllabus;
 use App\Models\Offering\Section;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 /**
  * Instructors of a section (and staff who manage it) write its syllabus.
@@ -18,6 +20,8 @@ use Livewire\Component;
 #[Layout('components.layouts.portal')]
 class SyllabusEditor extends Component
 {
+    use WithFileUploads;
+
     #[Locked]
     public int $sectionId;
 
@@ -27,6 +31,10 @@ class SyllabusEditor extends Component
     public array $content = ['overview' => '', 'objectives' => '', 'materials' => '', 'policies' => '', 'assessment' => [], 'weekly_plan' => []];
 
     public bool $published = false;
+
+    public ?UploadedFile $attachment = null;
+
+    public bool $removeAttachment = false;
 
     public function mount(Section $section): void
     {
@@ -61,15 +69,16 @@ class SyllabusEditor extends Component
         $content['weekly_plan'] = array_values(array_filter($content['weekly_plan'], fn (array $week) => trim((string) $week['topic']) !== ''));
         $content['assessment'] = array_values(array_filter($content['assessment'], fn (array $item) => trim((string) $item['item']) !== ''));
 
-        $update->handle($this->section(), $this->language, $content, $this->user(), $this->published);
+        $update->handle($this->section(), $this->language, $content, $this->user(), $this->published, $this->attachment, $this->removeAttachment);
+        $this->reset('attachment', 'removeAttachment');
         session()->flash('status', __('offering.syllabus.saved'));
     }
 
     public function render(): View
     {
-        $section = $this->section()->load(['course', 'version', 'term', 'session']);
+        $section = $this->section()->load(['course', 'version', 'term', 'session', 'syllabus.media']);
 
-        return view('livewire.portal.syllabus-editor', ['section' => $section])->title(__('offering.syllabus.edit').' '.$section->label());
+        return view('livewire.portal.syllabus-editor', ['section' => $section, 'savedAttachment' => $section->syllabus?->attachment()])->title(__('offering.syllabus.edit').' '.$section->label());
     }
 
     private function section(): Section

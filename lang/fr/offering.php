@@ -123,6 +123,10 @@ return [
         'none' => 'Aucun groupe trouvé.',
     ],
     'syllabus' => [
+        'attachment' => 'Pièce jointe du plan de cours',
+        'remove_attachment' => 'Supprimer la pièce jointe',
+        'attachment_help' => 'PDF ou Word (.docx), jusqu’à 10 Mo. Un nouveau fichier remplace la pièce jointe actuelle.',
+        'attachment_invalid' => 'Choisissez un fichier PDF ou Word (.docx) valide de 10 Mo maximum, ou supprimez le fichier actuel séparément.',
         'title' => 'Syllabus',
         'edit' => 'Modifier le syllabus',
         'none' => 'Pas encore de syllabus.',

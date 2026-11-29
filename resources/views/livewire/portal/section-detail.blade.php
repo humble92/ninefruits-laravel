@@ -50,6 +50,9 @@
                 <p class="mb-3 rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">{{ __('offering.syllabus.draft_notice') }}</p>
             @endif
             <div class="space-y-4 text-sm">
+                @if ($attachment)
+                    <p><a href="{{ route('portal.syllabus.download', $section) }}" class="underline">{{ $attachment->file_name }}</a></p>
+                @endif
                 @foreach (['overview', 'objectives', 'materials', 'policies'] as $part)
                     @if (filled($syllabus->content[$part] ?? null))
                         <div>

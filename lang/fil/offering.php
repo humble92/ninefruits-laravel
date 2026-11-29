@@ -123,6 +123,10 @@ return [
         'none' => 'Walang nahanap na seksiyon.',
     ],
     'syllabus' => [
+        'attachment' => 'Kalakip ng silabus',
+        'remove_attachment' => 'Alisin ang kalakip',
+        'attachment_help' => 'PDF o Word (.docx), hanggang 10 MB. Papalitan ng bagong file ang kasalukuyang kalakip.',
+        'attachment_invalid' => 'Pumili ng wastong PDF o Word (.docx) na hanggang 10 MB, o alisin nang hiwalay ang kasalukuyang file.',
         'title' => 'Syllabus',
         'edit' => 'I-edit ang syllabus',
         'none' => 'Wala pang syllabus.',

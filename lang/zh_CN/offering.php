@@ -123,6 +123,10 @@ return [
         'none' => '没有找到课程班。',
     ],
     'syllabus' => [
+        'attachment' => '教学大纲附件',
+        'remove_attachment' => '删除附件',
+        'attachment_help' => '支持 PDF 或 Word（.docx），最大 10 MB。选择新文件会替换当前附件。',
+        'attachment_invalid' => '请选择不超过 10 MB 的有效 PDF 或 Word（.docx）文件，或单独删除当前文件。',
         'title' => '教学大纲',
         'edit' => '编写教学大纲',
         'none' => '尚无教学大纲。',

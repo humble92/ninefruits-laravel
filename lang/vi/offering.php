@@ -123,6 +123,10 @@ return [
         'none' => 'Không tìm thấy lớp học phần nào.',
     ],
     'syllabus' => [
+        'attachment' => 'Tệp đính kèm đề cương',
+        'remove_attachment' => 'Xóa tệp đính kèm',
+        'attachment_help' => 'PDF hoặc Word (.docx), tối đa 10 MB. Tệp mới sẽ thay thế tệp đính kèm hiện tại.',
+        'attachment_invalid' => 'Chọn tệp PDF hoặc Word (.docx) hợp lệ, tối đa 10 MB, hoặc xóa riêng tệp hiện tại.',
         'title' => 'Đề cương học phần',
         'edit' => 'Sửa đề cương',
         'none' => 'Chưa có đề cương.',

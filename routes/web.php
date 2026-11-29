@@ -11,6 +11,7 @@ use App\Http\Controllers\Auth\TwoFactorEmailChallengeController;
 use App\Http\Controllers\Certificate\DownloadCertificateController;
 use App\Http\Controllers\Certificate\VerifyCertificateController;
 use App\Http\Controllers\Grading\TranscriptController;
+use App\Http\Controllers\Offering\DownloadSyllabusAttachmentController;
 use App\Http\Controllers\Person\PersonPhotoController;
 use App\Http\Controllers\Reporting\ReportCsvController;
 use App\Http\Controllers\UpdateLocaleController;
@@ -74,6 +75,7 @@ Route::middleware(['auth', 'mfa'])->prefix('portal')->name('portal.')->group(fun
     Route::livewire('/registration', Registration::class)->name('registration');
     Route::livewire('/sections/{section}', SectionDetail::class)->name('sections.show');
     Route::livewire('/sections/{section}/syllabus', SyllabusEditor::class)->name('syllabus.edit');
+    Route::get('/sections/{section}/syllabus/download', DownloadSyllabusAttachmentController::class)->name('syllabus.download');
     Route::livewire('/teaching', MyTeaching::class)->name('teaching');
     Route::livewire('/sections/{section}/grades', GradeEntry::class)->name('grades.entry');
     Route::livewire('/sections/{section}/attendance', SectionAttendance::class)->name('attendance.section');

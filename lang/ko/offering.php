@@ -123,6 +123,10 @@ return [
         'none' => '강좌가 없습니다.',
     ],
     'syllabus' => [
+        'attachment' => '강의계획서 첨부 파일',
+        'remove_attachment' => '첨부 파일 삭제',
+        'attachment_help' => 'PDF 또는 Word(.docx), 최대 10MB. 새 파일을 선택하면 기존 첨부 파일이 교체됩니다.',
+        'attachment_invalid' => '10MB 이하의 올바른 PDF 또는 Word(.docx) 파일을 선택하거나 기존 첨부 파일만 삭제하세요.',
         'title' => '강의계획서',
         'edit' => '강의계획서 작성',
         'none' => '강의계획서가 아직 없습니다.',
