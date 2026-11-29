@@ -21,11 +21,27 @@ Finalized grades are not sent to the LMS. Course materials, assignments and quiz
 
 ## Platforms
 
-**LMS platforms**: code, name, driver, base URL, credentials (key/value, stored encrypted, kept when left empty on edit), active, synchronize rosters, pull final scores.
+**LMS platforms** have the following fields.
 
-- Driver **None (records only)**: calls nothing and records what would be sent. Use it to check the flow or for demonstrations before integrating. The `DEMO` platform in the demo data uses it.
-- `Moodle`, `Open edX`: no connector yet (marked not implemented yet). When chosen, synchronizations are recorded as failed.
-- Turning **Active** on makes section publications and registration changes flow immediately from then on and includes the platform in the nightly reconcile.
+- Code, name, driver, base URL.
+- Credentials: key/value. Stored encrypted; leaving them empty on edit keeps the stored values.
+- Options: key/value. Driver settings.
+- Active, synchronize rosters, pull final scores.
+
+| Driver | Credentials | Required options |
+|---|---|---|
+| **None (records only)** | None | None |
+| **Moodle** | `token` (web service token) | None (`category_id` and others are optional) |
+| **Open edX** | `client_id`, `client_secret` | `org`, `studio_url` |
+| **D2L Brightspace** | `client_id`, `private_key` (RSA private key PEM), optional `key_id` | `course_template_id`, `user_role_id`, `role_instructor`, `role_student` |
+| **Blackboard Learn** | `key`, `secret` | None (`data_source_id` recommended) |
+| **Canvas LMS** | `token` (administrator access token) | None (`account_id` recommended) |
+
+- **None (records only)**: calls nothing and records what would be sent. Use it to check the flow or for demonstrations before integrating. The `DEMO` platform in the demo data uses it.
+- The other drivers call the LMS's REST API directly. Courses are created with the code `{term}-{course}-{section}`. Users are first looked up by their institutional email among existing accounts and created only when none is found.
+- What to prepare in each LMS (service account, permissions, issuing tokens) and the full list of options are in section 4 of the [LMS integration guide](../../../lms-integration-guide.md). Role options are written with underscores, like `role_student`.
+- **D2L Brightspace** authenticates by signing with a private key. Paste the contents of the PEM file into `private_key` as they are. Even if it ends up on one line, the system restores the line breaks. When registering the app in Brightspace, enter `https://{this system's address}/lms/{platform code}/jwks.json` as the JWKS URL. The address only works once the platform has been saved.
+- Turning **Active** on makes section publications and registration changes flow immediately from then on and includes the platform in the nightly reconcile. Try **Synchronize again** with one section on a test instance before turning it on.
 
 ## Course links and sync logs
 
@@ -41,5 +57,9 @@ Finalized grades are not sent to the LMS. Course materials, assignments and quiz
 ## Frequently asked questions
 
 - **A student is missing in the LMS.** The student needs an account (user) to be synchronized. Without one, invite them ([chapter 14](14-merge-and-invitations.md)); the next reconcile adds them.
-- **A synchronization stays failed.** Read the message in the sync log. Expired credentials are common. Change the values in the platform's edit screen and **Synchronize again**.
+- **A synchronization stays failed.** Read the message in the sync log.
+  - `Credential [...] is missing` or `Option [...] is missing`: enter that credential or option.
+  - `HTTP 401` or `403`: the token has expired or lacks permissions.
+  - After correcting the values, **Synchronize again**.
+- **A student's registration was dropped, but they are still in Canvas.** By default Canvas "concludes" the enrollment and keeps the scores. Concluded students drop out of the course roster. To delete the enrollment entirely, use the option `unenroll_task=delete`.
 - **We switched platforms.** Create the new platform and turn the old one's Active off. Links are created separately per platform.

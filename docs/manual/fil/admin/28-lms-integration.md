@@ -21,11 +21,27 @@ Hindi ipinapadala sa LMS ang mga pinal na marka. Nasa LMS ang mga materyales ng 
 
 ## Mga platform
 
-**Mga platform ng LMS**: code, pangalan, driver, base URL, mga kredensyal (key/value, naka-encrypt na iniimbak, pinananatili kapag iniwang blangko sa pag-edit), aktibo, i-sync ang mga roster, kunin ang mga pinal na iskor.
+May mga sumusunod na field ang **Mga platform ng LMS**.
 
-- Driver na **Wala (nagtatala lamang)**: walang tinatawagan at itinatala ang ipadadala sana. Gamitin ito para suriin ang daloy o para sa mga demonstrasyon bago mag-integrate. Ginagamit ito ng platform na `DEMO` sa demo data.
-- `Moodle`, `Open edX`: wala pang connector (minarkahang hindi pa naipatutupad). Kapag pinili, itinatala bilang nabigo ang mga sync.
-- Kapag in-on ang **Aktibo**, agad nang dumadaloy simula noon ang mga paglalathala ng seksiyon at mga pagbabago sa pagpapatala at isinasama ang platform sa gabi-gabing reconcile.
+- Code, pangalan, driver, base URL.
+- Mga kredensyal: key/value. Naka-encrypt na iniimbak; kapag iniwang blangko sa pag-edit, pinananatili ang mga dating value.
+- Mga opsyon: key/value. Mga setting ng driver.
+- Aktibo, i-sync ang mga roster, kunin ang mga pinal na iskor.
+
+| Driver | Mga kredensyal | Mga kinakailangang opsyon |
+|---|---|---|
+| **Wala (nagtatala lamang)** | Wala | Wala |
+| **Moodle** | `token` (web service token) | Wala (opsiyonal ang `category_id` at iba pa) |
+| **Open edX** | `client_id`, `client_secret` | `org`, `studio_url` |
+| **D2L Brightspace** | `client_id`, `private_key` (PEM ng RSA private key), opsiyonal na `key_id` | `course_template_id`, `user_role_id`, `role_instructor`, `role_student` |
+| **Blackboard Learn** | `key`, `secret` | Wala (inirerekomenda ang `data_source_id`) |
+| **Canvas LMS** | `token` (access token ng administrator) | Wala (inirerekomenda ang `account_id`) |
+
+- **Wala (nagtatala lamang)**: walang tinatawagan at itinatala ang ipadadala sana. Gamitin ito para suriin ang daloy o para sa mga demonstrasyon bago mag-integrate. Ginagamit ito ng platform na `DEMO` sa demo data.
+- Direktang tinatawag ng ibang mga driver ang REST API ng LMS na iyon. Nililikha ang mga course gamit ang code na `{term}-{asignatura}-{seksiyon}`. Hinahanap muna ang mga user sa mga umiiral na account gamit ang email ng institusyon, at nililikha lamang kapag walang nahanap.
+- Nasa seksiyon 4 ng [gabay sa integrasyon ng LMS](../../../lms-integration-guide.md) ang mga dapat ihanda sa bawat LMS (service account, mga pahintulot, pag-isyu ng token) at ang buong listahan ng mga opsyon. Isinusulat nang may underscore ang mga opsyon ng role, gaya ng `role_student`.
+- Nag-a-authenticate ang **D2L Brightspace** sa pamamagitan ng paglagda gamit ang private key. I-paste nang buo sa `private_key` ang laman ng PEM file. Kahit mapunta ito sa iisang linya, ibinabalik ng sistema ang mga line break. Kapag nirerehistro ang app sa Brightspace, ilagay ang `https://{address ng sistemang ito}/lms/{code ng platform}/jwks.json` bilang JWKS URL. Gumagana lamang ang address na ito kapag nai-save na ang platform.
+- Kapag in-on ang **Aktibo**, agad nang dumadaloy simula noon ang mga paglalathala ng seksiyon at mga pagbabago sa pagpapatala at isinasama ang platform sa gabi-gabing reconcile. Mainam na subukan muna ang **I-sync muli** sa isang seksiyon sa isang test instance bago ito i-on.
 
 ## Mga link ng asignatura at log ng sync
 
@@ -41,5 +57,9 @@ Hindi ipinapadala sa LMS ang mga pinal na marka. Nasa LMS ang mga materyales ng 
 ## Mga madalas itanong
 
 - **May mag-aaral na wala sa LMS.** Kailangan ng mag-aaral ng account (user) para ma-sync. Kung wala, imbitahan siya ([kabanata 14](14-merge-and-invitations.md)); idaragdag siya ng susunod na reconcile.
-- **Nananatiling nabigo ang isang sync.** Basahin ang mensahe sa log ng sync. Karaniwan ang mga nag-expire na kredensyal. Baguhin ang mga value sa screen ng pag-edit ng platform at **I-sync muli**.
+- **Nananatiling nabigo ang isang sync.** Basahin ang mensahe sa log ng sync.
+  - Kung `Credential [...] is missing` o `Option [...] is missing`, ilagay ang kredensyal o opsyong iyon.
+  - Kung `HTTP 401` o `403`, nag-expire ang token o kulang ang mga pahintulot.
+  - Pagkatapos itama ang mga value, **I-sync muli**.
+- **Kinansela ang pagpapatala ng mag-aaral pero nasa Canvas pa rin siya.** Bilang default, "tinatapos" (conclude) ng Canvas ang enrollment at pinananatili ang mga iskor. Nawawala sa roster ng course ang mga mag-aaral na natapos na ang enrollment. Para tuluyang burahin, gamitin ang opsyong `unenroll_task=delete`.
 - **Lumipat kami ng platform.** Gumawa ng bagong platform at i-off ang Aktibo ng luma. Hiwalay na ginagawa ang mga link bawat platform.

@@ -37,6 +37,7 @@ use App\Models\User;
 use App\Support\Database\DatabaseSessionContext;
 use Database\Seeders\Essential\EssentialSeeder;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
@@ -97,10 +98,11 @@ it('links the course, its members and the user, logs every step, and reconciles'
     $this->artisan('lms:reconcile', ['platform' => 'TEST', '--dry-run' => true])->assertSuccessful();
     $this->artisan('lms:reconcile', ['platform' => 'NOPE'])->assertFailed();
 
-    // A driver without a connector fails the sync and marks the link.
+    // A real driver without its credentials fails the sync and marks the link (no call is made).
+    Http::preventStrayRequests();
     $this->platform->forceFill(['driver' => 'moodle'])->save();
     $this->artisan('lms:sync', ['platform' => 'TEST', '--term' => $this->term->code])->assertExitCode(2);
-    expect($link->refresh()->status)->toBe(LinkStatus::Failed)->and($link->last_error)->toContain('moodle');
+    expect($link->refresh()->status)->toBe(LinkStatus::Failed)->and($link->last_error)->toContain('[moodle] Credential [token] is missing.');
 });
 
 it('loads platform scores into the grade entry screen as a draft', function () {
@@ -138,10 +140,10 @@ it('shows the course link in the portal and restricts links and logs by permissi
         $this->actingAs($this->admin)->get($url)->assertOk();
     }
     Livewire::actingAs($this->admin)->test(CreateLmsPlatform::class)
-        ->fillForm(['code' => 'MOODLE', 'driver' => 'moodle', 'name' => ['en' => 'Moodle', 'ko' => '무들', 'zh_CN' => 'Moodle'], 'base_url' => 'https://moodle.test', 'credentials' => ['token' => 'secret'], 'is_active' => false])
+        ->fillForm(['code' => 'MOODLE', 'driver' => 'moodle', 'name' => ['en' => 'Moodle', 'ko' => '무들', 'zh_CN' => 'Moodle'], 'base_url' => 'https://moodle.test', 'credentials' => ['token' => 'secret'], 'options' => ['category_id' => '4', 'course_visible' => 'false'], 'is_active' => false])
         ->call('create')->assertHasNoFormErrors();
     $moodle = LmsPlatform::query()->where('code', 'MOODLE')->sole();
-    expect($moodle->credentials)->toBe(['token' => 'secret'])->and($moodle->toArray())->not->toHaveKey('credentials');
+    expect($moodle->credentials)->toBe(['token' => 'secret'])->and($moodle->options)->toBe(['category_id' => '4', 'course_visible' => 'false'])->and($moodle->toArray())->not->toHaveKey('credentials');
 
     $context = app(DatabaseSessionContext::class);
     $context->forUser($this->student->id);

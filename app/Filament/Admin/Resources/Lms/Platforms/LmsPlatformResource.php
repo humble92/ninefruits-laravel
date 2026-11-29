@@ -60,6 +60,8 @@ class LmsPlatformResource extends Resource
             TextInput::make('base_url')->label(__('lms.fields.base_url'))->url()->maxLength(255)->columnSpanFull(),
             KeyValue::make('credentials')->label(__('lms.fields.credentials'))->keyLabel(__('lms.fields.credential_key'))->valueLabel(__('lms.fields.credential_value'))
                 ->helperText(__('lms.help.credentials'))->columnSpanFull()->dehydrated(fn ($state) => filled($state)),
+            KeyValue::make('options')->label(__('lms.fields.options'))->keyLabel(__('lms.fields.credential_key'))->valueLabel(__('lms.fields.credential_value'))
+                ->helperText(__('lms.help.options'))->columnSpanFull()->default([]),
             Toggle::make('is_active')->label(__('reference.fields.is_active'))->helperText(__('lms.help.is_active')),
             Toggle::make('should_sync_enrollments')->label(__('lms.fields.should_sync_enrollments'))->default(true),
             Toggle::make('should_pull_grades')->label(__('lms.fields.should_pull_grades'))->helperText(__('lms.help.should_pull_grades')),

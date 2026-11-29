@@ -21,11 +21,27 @@ Thông tin chi tiết dành cho nhà phát triển có trong [hướng dẫn tí
 
 ## Nền tảng
 
-**Nền tảng LMS**: mã, tên, trình kết nối, URL gốc, thông tin xác thực (khóa/giá trị, được lưu dưới dạng mã hóa, được giữ nguyên khi để trống lúc chỉnh sửa), đang hoạt động, đồng bộ danh sách lớp, lấy điểm cuối kỳ.
+**Nền tảng LMS** có các mục sau.
 
-- Trình kết nối **Không có (chỉ ghi lại)**: không gọi gì cả và ghi lại những gì sẽ được gửi. Dùng để kiểm tra luồng xử lý hoặc để trình diễn trước khi tích hợp. Nền tảng `DEMO` trong dữ liệu demo dùng trình kết nối này.
-- `Moodle`, `Open edX`: chưa có trình kết nối (được đánh dấu chưa được triển khai). Khi chọn, các lần đồng bộ được ghi nhận là thất bại.
-- Bật **Đang hoạt động** sẽ khiến việc công bố lớp học phần và thay đổi đăng ký được chuyển đi ngay từ thời điểm đó và đưa nền tảng vào lần đối soát hằng đêm.
+- Mã, tên, trình kết nối, URL gốc.
+- Thông tin xác thực: khóa/giá trị. Được lưu dưới dạng mã hóa; nếu để trống khi chỉnh sửa thì giá trị cũ được giữ nguyên.
+- Tùy chọn: khóa/giá trị. Là các thiết lập của trình kết nối.
+- Đang hoạt động, đồng bộ danh sách lớp, lấy điểm cuối kỳ.
+
+| Trình kết nối | Thông tin xác thực | Tùy chọn bắt buộc |
+|---|---|---|
+| **Không có (chỉ ghi lại)** | Không có | Không có |
+| **Moodle** | `token` (token dịch vụ web) | Không có (`category_id` và các tùy chọn khác là không bắt buộc) |
+| **Open edX** | `client_id`, `client_secret` | `org`, `studio_url` |
+| **D2L Brightspace** | `client_id`, `private_key` (khóa riêng RSA dạng PEM), `key_id` không bắt buộc | `course_template_id`, `user_role_id`, `role_instructor`, `role_student` |
+| **Blackboard Learn** | `key`, `secret` | Không có (nên điền `data_source_id`) |
+| **Canvas LMS** | `token` (token truy cập của quản trị viên) | Không có (nên điền `account_id`) |
+
+- **Không có (chỉ ghi lại)**: không gọi gì cả và ghi lại những gì sẽ được gửi. Dùng để kiểm tra luồng xử lý hoặc để trình diễn trước khi tích hợp. Nền tảng `DEMO` trong dữ liệu demo dùng trình kết nối này.
+- Các trình kết nối khác gọi trực tiếp REST API của LMS tương ứng. Khóa học được tạo với mã `{học kỳ}-{học phần}-{lớp học phần}`. Người dùng được tìm trước trong các tài khoản hiện có theo email của cơ sở đào tạo, và chỉ được tạo mới khi không tìm thấy.
+- Những việc cần chuẩn bị trong từng LMS (tài khoản dịch vụ, quyền, cấp token) và danh sách đầy đủ các tùy chọn có ở mục 4 của [hướng dẫn tích hợp LMS](../../../lms-integration-guide.md). Tùy chọn vai trò được viết bằng dấu gạch dưới, như `role_student`.
+- **D2L Brightspace** xác thực bằng chữ ký với khóa riêng. Dán nguyên nội dung tệp PEM vào `private_key`. Dù nội dung bị dồn thành một dòng, hệ thống vẫn khôi phục các dấu xuống dòng. Khi đăng ký ứng dụng trong Brightspace, nhập `https://{địa chỉ của hệ thống này}/lms/{mã nền tảng}/jwks.json` làm JWKS URL. Địa chỉ này chỉ mở được sau khi nền tảng đã được lưu.
+- Bật **Đang hoạt động** sẽ khiến việc công bố lớp học phần và thay đổi đăng ký được chuyển đi ngay từ thời điểm đó và đưa nền tảng vào lần đối soát hằng đêm. Nên thử **Đồng bộ lại** với một lớp học phần trên một phiên bản thử nghiệm trước rồi mới bật.
 
 ## Liên kết khóa học và nhật ký đồng bộ
 
@@ -41,5 +57,9 @@ Thông tin chi tiết dành cho nhà phát triển có trong [hướng dẫn tí
 ## Câu hỏi thường gặp
 
 - **Một sinh viên bị thiếu trong LMS.** Sinh viên cần có tài khoản (người dùng) để được đồng bộ. Nếu chưa có, hãy mời sinh viên ([chương 14](14-merge-and-invitations.md)); lần đối soát tiếp theo sẽ thêm sinh viên.
-- **Một lần đồng bộ vẫn ở trạng thái thất bại.** Đọc thông điệp trong nhật ký đồng bộ. Thông tin xác thực hết hạn là nguyên nhân thường gặp. Thay đổi giá trị trên màn hình chỉnh sửa nền tảng và nhấn **Đồng bộ lại**.
+- **Một lần đồng bộ vẫn ở trạng thái thất bại.** Đọc thông điệp trong nhật ký đồng bộ.
+  - Nếu là `Credential [...] is missing` hoặc `Option [...] is missing`, hãy điền thông tin xác thực hoặc tùy chọn đó.
+  - Nếu là `HTTP 401` hoặc `403`, token đã hết hạn hoặc không đủ quyền.
+  - Sau khi sửa giá trị, nhấn **Đồng bộ lại**.
+- **Đã hủy đăng ký của sinh viên nhưng sinh viên vẫn còn trong Canvas.** Theo mặc định, Canvas "kết thúc" (conclude) việc ghi danh và giữ lại điểm. Sinh viên đã kết thúc sẽ không còn trong danh sách lớp của khóa học. Để xóa hẳn, hãy dùng tùy chọn `unenroll_task=delete`.
 - **Chúng tôi đã chuyển sang nền tảng khác.** Tạo nền tảng mới và tắt Đang hoạt động của nền tảng cũ. Liên kết được tạo riêng cho từng nền tảng.

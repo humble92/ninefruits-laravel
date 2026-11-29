@@ -21,11 +21,27 @@ Les notes définitives ne sont pas envoyées au LMS. Les supports de cours, devo
 
 ## Plateformes
 
-**Plateformes LMS** : code, nom, pilote, URL de base, identifiants (clé/valeur, stockés chiffrés, conservés s’ils sont laissés vides lors de la modification), active, synchroniser les listes d’étudiants, récupérer les scores finaux.
+Les **Plateformes LMS** comportent les champs suivants.
 
-- Pilote **Aucun (enregistrement seul)** : n’appelle rien et enregistre ce qui serait envoyé. À utiliser pour vérifier le flux ou pour des démonstrations avant l’intégration. La plateforme `DEMO` des données de démonstration l’utilise.
-- `Moodle`, `Open edX` : pas encore de connecteur (marqués comme non encore implémentés). Lorsqu’ils sont choisis, les synchronisations sont enregistrées en échec.
-- L’activation de **Active** fait transiter immédiatement, à partir de ce moment, les publications de groupes et les changements d’inscription, et inclut la plateforme dans le rapprochement nocturne.
+- Code, nom, pilote, URL de base.
+- Identifiants : clé/valeur. Stockés chiffrés ; laissés vides lors de la modification, les valeurs existantes sont conservées.
+- Options : clé/valeur. Réglages du pilote.
+- Active, synchroniser les listes d’étudiants, récupérer les scores finaux.
+
+| Pilote | Identifiants | Options obligatoires |
+|---|---|---|
+| **Aucun (enregistrement seul)** | Aucun | Aucune |
+| **Moodle** | `token` (jeton de service web) | Aucune (`category_id` et autres facultatifs) |
+| **Open edX** | `client_id`, `client_secret` | `org`, `studio_url` |
+| **D2L Brightspace** | `client_id`, `private_key` (clé privée RSA au format PEM), `key_id` facultatif | `course_template_id`, `user_role_id`, `role_instructor`, `role_student` |
+| **Blackboard Learn** | `key`, `secret` | Aucune (`data_source_id` recommandé) |
+| **Canvas LMS** | `token` (jeton d’accès administrateur) | Aucune (`account_id` recommandé) |
+
+- **Aucun (enregistrement seul)** : n’appelle rien et enregistre ce qui serait envoyé. À utiliser pour vérifier le flux ou pour des démonstrations avant l’intégration. La plateforme `DEMO` des données de démonstration l’utilise.
+- Les autres pilotes appellent directement l’API REST du LMS concerné. Les cours sont créés avec le code `{période}-{matière}-{groupe}`. Les utilisateurs sont d’abord recherchés parmi les comptes existants par leur adresse e-mail de l’établissement, et ne sont créés que s’ils n’existent pas.
+- Ce qu’il faut préparer dans chaque LMS (compte de service, droits, émission des jetons) et la liste complète des options figurent à la section 4 du [guide d’intégration LMS](../../../lms-integration-guide.md). Les options de rôle s’écrivent avec un tiret bas, comme `role_student`.
+- **D2L Brightspace** s’authentifie par une signature avec une clé privée. Collez tel quel le contenu du fichier PEM dans `private_key`. Même s’il se retrouve sur une seule ligne, le système rétablit les sauts de ligne. Lors de l’enregistrement de l’application dans Brightspace, saisissez `https://{adresse de ce système}/lms/{code de la plateforme}/jwks.json` comme URL JWKS. Cette adresse n’est accessible qu’une fois la plateforme enregistrée.
+- L’activation de **Active** fait transiter immédiatement, à partir de ce moment, les publications de groupes et les changements d’inscription, et inclut la plateforme dans le rapprochement nocturne. Il est conseillé d’essayer d’abord **Synchroniser à nouveau** avec un seul groupe sur une instance de test avant de l’activer.
 
 ## Liens de cours et journaux de synchronisation
 
@@ -41,5 +57,9 @@ Les notes définitives ne sont pas envoyées au LMS. Les supports de cours, devo
 ## Questions fréquentes
 
 - **Un étudiant manque dans le LMS.** L’étudiant doit avoir un compte (utilisateur) pour être synchronisé. S’il n’en a pas, invitez-le ([chapitre 14](14-merge-and-invitations.md)) ; le rapprochement suivant l’ajoutera.
-- **Une synchronisation reste en échec.** Lisez le message dans le journal de synchronisation. Les identifiants expirés sont une cause fréquente. Modifiez les valeurs dans l’écran de modification de la plateforme puis cliquez sur **Synchroniser à nouveau**.
+- **Une synchronisation reste en échec.** Lisez le message dans le journal de synchronisation.
+  - Avec `Credential [...] is missing` ou `Option [...] is missing`, renseignez l’identifiant ou l’option en question.
+  - Avec `HTTP 401` ou `403`, le jeton a expiré ou les droits sont insuffisants.
+  - Après avoir corrigé les valeurs, cliquez sur **Synchroniser à nouveau**.
+- **L’inscription d’un étudiant a été annulée, mais il reste dans Canvas.** Par défaut, Canvas « termine » (conclude) l’inscription et conserve les scores. Les étudiants dont l’inscription est terminée disparaissent de la liste du cours. Pour supprimer complètement l’inscription, utilisez l’option `unenroll_task=delete`.
 - **Nous avons changé de plateforme.** Créez la nouvelle plateforme et désactivez Active sur l’ancienne. Les liens sont créés séparément pour chaque plateforme.

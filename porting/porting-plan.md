@@ -636,6 +636,8 @@ flowchart LR
 
 다음 단계 가이드에 포함할 내용: Moodle/Open edX 대상 버전과 필요한 플러그인, 실제 API 엔드포인트(대상 버전 기준 검증), 식별자 매핑 규칙, 이벤트 기반 즉시 반영 + 야간 전체 대조, 실패 재시도, Sail에 테스트 인스턴스 연결 방법.
 
+후속(2026-11-29): 실제 커넥터 5종(Moodle, Open edX, D2L Brightspace, Blackboard Learn, Canvas LMS)을 각 LMS REST API로 추가했다. 공통 푸시 표준이 없다는 조사와 설계는 [0018](decisions/0018-lms-connectors.md)에 있다.
+
 ---
 
 ## 13. 배치, 운영 명령, 매뉴얼, 시드 데이터
@@ -937,7 +939,7 @@ Phase 0의 명령 9개와 보안 관련 화면은 매뉴얼이 아직 없으므�
 
 ### Phase 12. LMS 연동 기반 (S~M)
 
-상태: 완료 (2026-10-23). 결과와 남은 일은 [Phase 12 결과 보고](phase-12-report.md), 설계는 [0017](decisions/0017-lms-integration.md).
+상태: 완료 (2026-10-23). 결과와 남은 일은 [Phase 12 결과 보고](phase-12-report.md), 설계는 [0017](decisions/0017-lms-integration.md), 실제 커넥터는 [0018](decisions/0018-lms-connectors.md).
 
 - 12절 산출물, `docs/lms-integration-guide.md` 작성
 

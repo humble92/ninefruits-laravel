@@ -32,6 +32,6 @@
 
 ## 하지 않은 것
 
-- 실제 커넥터(Moodle, Open edX), LTI 1.3, 통합 로그인(IdP 구축), OneRoster 내보내기.
+- 실제 커넥터(Moodle, Open edX), LTI 1.3, 통합 로그인(IdP 구축), OneRoster 내보내기. → 실제 커넥터는 [0018](0018-lms-connectors.md)에서 다섯 플랫폼으로 추가했다.
 - 점수 자동 저장, LMS 측 삭제(강좌 취소 시 플랫폼 강좌는 남긴다).
 - 플랫폼별 역할 매핑 UI(`options` jsonb에 둔다).

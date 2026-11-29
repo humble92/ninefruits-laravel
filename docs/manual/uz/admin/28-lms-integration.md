@@ -21,11 +21,27 @@ Yakunlangan baholar LMS ga yuborilmaydi. Kurs materiallari, topshiriqlar va test
 
 ## Platformalar
 
-**LMS platformalari**: kod, nomi, drayver, asosiy URL, kirish maʼlumotlari (kalit/qiymat, shifrlangan holda saqlanadi, tahrirlashda boʻsh qoldirilsa saqlanib qoladi), faol, talabalar roʻyxatini sinxronlash, yakuniy ballarni olish.
+**LMS platformalari** quyidagi maydonlarga ega.
 
-- **Yoʻq (faqat qayd etadi)** drayveri: hech narsani chaqirmaydi va nima yuborilishi kerakligini qayd etadi. Integratsiyadan oldin jarayonni tekshirish yoki namoyish uchun foydalaning. Demo maʼlumotlardagi `DEMO` platformasi undan foydalanadi.
-- `Moodle`, `Open edX`: hali konnektor yoʻq (hali amalga oshirilmagan deb belgilangan). Ular tanlansa, sinxronlashlar muvaffaqiyatsiz deb qayd etiladi.
-- **Faol** yoqilsa, shundan boshlab fan guruhlarini eʼlon qilish va fanlarga yozilishdagi oʻzgarishlar darhol uzatiladi va platforma tungi solishtirishga kiritiladi.
+- Kod, nomi, drayver, asosiy URL.
+- Kirish maʼlumotlari: kalit/qiymat. Shifrlangan holda saqlanadi; tahrirlashda boʻsh qoldirilsa, avvalgi qiymatlar saqlanib qoladi.
+- Sozlamalar: kalit/qiymat. Drayver sozlamalari.
+- Faol, talabalar roʻyxatini sinxronlash, yakuniy ballarni olish.
+
+| Drayver | Kirish maʼlumotlari | Majburiy sozlamalar |
+|---|---|---|
+| **Yoʻq (faqat qayd etadi)** | Yoʻq | Yoʻq |
+| **Moodle** | `token` (veb-xizmat tokeni) | Yoʻq (`category_id` va boshqalar ixtiyoriy) |
+| **Open edX** | `client_id`, `client_secret` | `org`, `studio_url` |
+| **D2L Brightspace** | `client_id`, `private_key` (RSA maxfiy kalitining PEM fayli), ixtiyoriy `key_id` | `course_template_id`, `user_role_id`, `role_instructor`, `role_student` |
+| **Blackboard Learn** | `key`, `secret` | Yoʻq (`data_source_id` tavsiya etiladi) |
+| **Canvas LMS** | `token` (administratorning kirish tokeni) | Yoʻq (`account_id` tavsiya etiladi) |
+
+- **Yoʻq (faqat qayd etadi)**: hech narsani chaqirmaydi va nima yuborilishi kerakligini qayd etadi. Integratsiyadan oldin jarayonni tekshirish yoki namoyish uchun foydalaning. Demo maʼlumotlardagi `DEMO` platformasi undan foydalanadi.
+- Boshqa drayverlar tegishli LMS ning REST API sini bevosita chaqiradi. Kurslar `{semestr}-{fan}-{guruh}` kodi bilan yaratiladi. Foydalanuvchilar avval muassasa elektron pochtasi orqali mavjud hisoblar orasidan qidiriladi va topilmasagina yaratiladi.
+- Har bir LMS da qilinadigan tayyorgarlik (xizmat hisobi, ruxsatlar, token berish) va sozlamalarning toʻliq roʻyxati [LMS integratsiyasi qoʻllanmasi](../../../lms-integration-guide.md) ning 4-boʻlimida. Rol sozlamalari `role_student` kabi pastki chiziq bilan yoziladi.
+- **D2L Brightspace** maxfiy kalit bilan imzolab autentifikatsiyadan oʻtadi. `private_key` ga PEM fayl mazmunini oʻzgartirmasdan joylashtiring. Bitta qatorga tushib qolsa ham, qator uzilishlarini tizim tiklaydi. Brightspace da ilovani roʻyxatdan oʻtkazishda JWKS URL sifatida `https://{ushbu tizim manzili}/lms/{platforma kodi}/jwks.json` ni kiriting. Bu manzil platforma saqlangandan keyingina ochiladi.
+- **Faol** yoqilsa, shundan boshlab fan guruhlarini eʼlon qilish va fanlarga yozilishdagi oʻzgarishlar darhol uzatiladi va platforma tungi solishtirishga kiritiladi. Yoqishdan oldin sinov nusxasida bitta fan guruhi bilan **Qayta sinxronlash** ni sinab koʻrish tavsiya etiladi.
 
 ## Kurs bogʻlanishlari va sinxronlash jurnallari
 
@@ -41,5 +57,9 @@ Yakunlangan baholar LMS ga yuborilmaydi. Kurs materiallari, topshiriqlar va test
 ## Koʻp beriladigan savollar
 
 - **LMS da talaba yoʻq.** Talaba sinxronlanishi uchun uning hisobi (foydalanuvchisi) boʻlishi kerak. Hisobi boʻlmasa, uni taklif qiling ([14-bob](14-merge-and-invitations.md)); keyingi solishtirish uni qoʻshadi.
-- **Sinxronlash muvaffaqiyatsizligicha qolmoqda.** Sinxronlash jurnalidagi xabarni oʻqing. Koʻpincha kirish maʼlumotlarining muddati oʻtgan boʻladi. Platformaning tahrirlash ekranida qiymatlarni oʻzgartiring va **Qayta sinxronlash**.
+- **Sinxronlash muvaffaqiyatsizligicha qolmoqda.** Sinxronlash jurnalidagi xabarni oʻqing.
+  - `Credential [...] is missing` yoki `Option [...] is missing` boʻlsa, oʻsha kirish maʼlumotini yoki sozlamani kiriting.
+  - `HTTP 401`·`403` boʻlsa, token muddati oʻtgan yoki ruxsat yetarli emas.
+  - Qiymatlarni tuzatgach, **Qayta sinxronlash**.
+- **Talabaning fanga yozilishi bekor qilindi, lekin u Canvas da qolgan.** Canvas sukut boʻyicha yozilishni "yakunlaydi" (conclude) va ballarni saqlab qoladi. Yozilishi yakunlangan talabalar kurs roʻyxatidan chiqadi. Butunlay oʻchirish uchun `unenroll_task=delete` sozlamasidan foydalaning.
 - **Platformani almashtirdik.** Yangi platformani yarating va eskisining Faol sozlamasini oʻchiring. Bogʻlanishlar har bir platforma uchun alohida yaratiladi.

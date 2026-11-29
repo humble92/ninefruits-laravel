@@ -2,32 +2,39 @@
 
 namespace App\Domain\Lms\Services;
 
+use App\Domain\Lms\Connectors\BlackboardConnector;
+use App\Domain\Lms\Connectors\BrightspaceConnector;
+use App\Domain\Lms\Connectors\CanvasConnector;
+use App\Domain\Lms\Connectors\MoodleConnector;
 use App\Domain\Lms\Connectors\NullConnector;
+use App\Domain\Lms\Connectors\OpenEdxConnector;
 use App\Domain\Lms\Contracts\LmsConnector;
 use App\Domain\Lms\Enums\LmsDriver;
 use App\Models\Lms\LmsPlatform;
 use Illuminate\Contracts\Container\Container;
-use RuntimeException;
 
 /**
- * Driver => connector. Real drivers are added here when they arrive
- * (docs/lms-integration-guide.md); a platform on a driver without a connector fails
- * loudly at sync time instead of silently doing nothing.
+ * Driver => connector (docs/lms-integration-guide.md, porting/decisions/0018-lms-connectors.md).
+ * Each real driver talks to one platform's own REST API; a platform on a driver without a
+ * connector fails loudly at sync time instead of silently doing nothing.
  */
 class ConnectorRegistry
 {
-    /** @var array<string, class-string<LmsConnector>> */
+    /** @var array<string, class-string<LmsConnector>> every LmsDriver case (ConnectorsTest checks it) */
     public const array DRIVERS = [
         'null' => NullConnector::class,
+        'moodle' => MoodleConnector::class,
+        'openedx' => OpenEdxConnector::class,
+        'brightspace' => BrightspaceConnector::class,
+        'blackboard' => BlackboardConnector::class,
+        'canvas' => CanvasConnector::class,
     ];
 
     public function __construct(private readonly Container $container) {}
 
     public function for(LmsPlatform $platform): LmsConnector
     {
-        $class = self::DRIVERS[$platform->driver->value] ?? throw new RuntimeException("No connector for LMS driver [{$platform->driver->value}].");
-
-        return $this->container->make($class);
+        return $this->container->make(self::DRIVERS[$platform->driver->value]);
     }
 
     public static function isImplemented(LmsDriver $driver): bool

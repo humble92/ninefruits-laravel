@@ -11,6 +11,7 @@ use App\Http\Controllers\Auth\TwoFactorEmailChallengeController;
 use App\Http\Controllers\Certificate\DownloadCertificateController;
 use App\Http\Controllers\Certificate\VerifyCertificateController;
 use App\Http\Controllers\Grading\TranscriptController;
+use App\Http\Controllers\Lms\PlatformJwksController;
 use App\Http\Controllers\Offering\DownloadSyllabusAttachmentController;
 use App\Http\Controllers\Person\PersonPhotoController;
 use App\Http\Controllers\Reporting\ReportCsvController;
@@ -41,6 +42,7 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/portal');
 
 Route::get('/admissions', AdmissionCycleListController::class)->name('admissions.index');
+Route::get('/lms/{code}/jwks.json', PlatformJwksController::class)->middleware('throttle:60,1')->name('lms.jwks');
 Route::get('/verify/{code?}', VerifyCertificateController::class)->middleware('throttle:30,1')->name('certificates.verify');
 
 Route::post('/locale', UpdateLocaleController::class)->name('locale.update');
