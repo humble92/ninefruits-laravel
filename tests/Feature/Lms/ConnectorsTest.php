@@ -51,13 +51,15 @@ it('registers a connector for every driver and keeps the records-only one', func
 });
 
 it('reads options as the admin form stores them: flat role keys and text flags', function () {
-    $platform = ($this->platformFor)('moodle', [], ['role_student' => '6', 'roles' => ['instructor' => 4], 'course_visible' => 'false', 'create_users' => 'yes']);
+    $platform = ($this->platformFor)('moodle', [], ['role_student' => '6', 'roles' => ['instructor' => 4], 'course_visible' => 'false', 'create_users' => 'yes', 'publish_courses' => '', 'course_available' => '  ']);
 
     expect(PlatformOptions::role($platform, 'student', ['student' => 5]))->toBe('6')
         ->and(PlatformOptions::role($platform, 'instructor', []))->toBe('4')
         ->and(PlatformOptions::flag($platform, 'course_visible', true))->toBeFalse()
         ->and(PlatformOptions::flag($platform, 'create_users', false))->toBeTrue()
-        ->and(PlatformOptions::flag($platform, 'missing', true))->toBeTrue();
+        ->and(PlatformOptions::flag($platform, 'missing', true))->toBeTrue()
+        ->and(PlatformOptions::flag($platform, 'publish_courses', false))->toBeFalse()
+        ->and(PlatformOptions::flag($platform, 'course_available', false))->toBeFalse();
 });
 
 it('fails with a configuration error before calling a platform without credentials', function () {

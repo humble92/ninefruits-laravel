@@ -35,12 +35,19 @@ final class PlatformOptions
 
     /**
      * A yes/no option: the admin form stores text, so `false`, `0`, `no` and `off` are false.
+     * A missing or blank value gives the default.
      */
     public static function flag(LmsPlatform $platform, string $key, bool $default): bool
     {
         $value = self::option($platform, $key, $default);
 
-        return is_bool($value) ? $value : ! in_array(mb_strtolower(trim((string) $value)), ['false', '0', 'no', 'off'], true);
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        $text = mb_strtolower(trim((string) $value));
+
+        return $text === '' ? $default : ! in_array($text, ['false', '0', 'no', 'off'], true);
     }
 
     public static function requiredOption(LmsPlatform $platform, string $key): string
